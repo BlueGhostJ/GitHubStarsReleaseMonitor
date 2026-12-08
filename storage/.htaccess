@@ -1,0 +1,10 @@
+# Apache 兜底保护（生产环境推荐 Nginx，见 deploy/nginx.conf.example）
+# 该目录位于 Web 根目录之外，正常情况下不可访问；此处再做一层防护。
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

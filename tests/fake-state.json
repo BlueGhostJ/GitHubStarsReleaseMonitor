@@ -1,0 +1,26 @@
+{
+    "starred": [
+        { "full_name": "alpha/one", "private": false },
+        { "full_name": "beta/two", "private": false },
+        { "full_name": "gamma/three", "private": false }
+    ],
+    "releases": {
+        "alpha/one": {
+            "status": 200,
+            "tag": "v1.2.0",
+            "published": "-2 days",
+            "etag": "\"e-alpha\"",
+            "body": "## 更新内容\n- 新增搜索\n- 修复若干问题"
+        },
+        "beta/two": {
+            "status": 200,
+            "tag": "v0.9.1",
+            "published": "-20 days",
+            "etag": "\"e-beta\"",
+            "body": "小幅重构"
+        },
+        "gamma/three": {
+            "status": 404
+        }
+    }
+}

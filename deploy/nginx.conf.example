@@ -1,0 +1,87 @@
+# GitHub Star Release Monitor — Nginx + PHP-FPM 配置示例
+#
+# 关键点：
+#   1. root 必须指向 public/，app/、storage/、logs/、config.local.php 永远不在 Web 根目录内
+#   2. 建议启用 Basic Auth（或用 config.local.php 里的密码保护）
+#   3. 刷新接口会串行请求 GitHub，适当放宽 fastcgi_read_timeout
+
+# ---------- HTTP -> HTTPS ----------
+server {
+    listen 80;
+    listen [::]:80;
+    server_name monitor.example.com;
+
+    return 301 https://$host$request_uri;
+}
+
+# ---------- 主站 ----------
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name monitor.example.com;
+
+    # 只暴露 public 目录
+    root /var/www/github-monitor/public;
+    index index.php;
+
+    ssl_certificate     /etc/letsencrypt/live/monitor.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/monitor.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+
+    # 访问保护（推荐；生成密码：htpasswd -c /etc/nginx/.htpasswd admin）
+    auth_basic           "GitHub Star Release Monitor";
+    auth_basic_user_file /etc/nginx/.htpasswd;
+
+    client_max_body_size 1m;
+    server_tokens off;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    # 前端入口
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;   # 按实际 PHP 版本调整
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param HTTPS on;
+
+        # 刷新几百个仓库时，单批（batch_size=10）通常几秒内返回；
+        # 这里放宽到 120 秒，避免个别慢仓库导致 504。
+        fastcgi_read_timeout 120s;
+
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    # 静态资源缓存
+    location ~* \.(css|js|svg|png|ico)$ {
+        expires 7d;
+        add_header Cache-Control "public";
+        access_log off;
+    }
+
+    # 双保险：即使有人误把 root 配到项目根目录，也禁止访问这些路径
+    location ~* ^/(storage|logs|app|tests|deploy)/ {
+        deny all;
+        return 404;
+    }
+
+    location ~ /\.(git|env|ht) {
+        deny all;
+        return 404;
+    }
+
+    # 禁止 config.*.php 被直接访问（正常也不会命中，因为不在 root 内）
+    location ~* /config\.(local|example)\.php$ {
+        deny all;
+        return 404;
+    }
+}

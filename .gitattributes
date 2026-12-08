@@ -1,0 +1,13 @@
+# 统一换行符，避免 Windows/Linux 之间的 CRLF 抖动
+* text=auto eol=lf
+
+*.php text eol=lf
+*.js  text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.conf text eol=lf
+*.md  text eol=lf
+
+# 二进制文件不做行尾转换
+*.png binary
+*.ico binary
