@@ -47,8 +47,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>登录 · GitHub Star Release Monitor</title>
+    <meta name="color-scheme" content="light dark">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="assets/css/style.css" rel="stylesheet">
+    <script>
+        /* 与主页面共用主题偏好，避免登录页与系统主题不一致 */
+        (function () {
+            try {
+                var pref = localStorage.getItem('gsrm-theme') || 'auto';
+                var dark = pref === 'dark'
+                    || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var root = document.documentElement;
+                root.dataset.theme = dark ? 'dark' : 'light';
+                root.dataset.bsTheme = dark ? 'dark' : 'light';
+                root.dataset.themePref = pref;
+                root.style.colorScheme = dark ? 'dark' : 'light';
+            } catch (e) { }
+        })();
+    </script>
 </head>
 <body class="login-page">
 <div class="login-card">

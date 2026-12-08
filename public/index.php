@@ -36,12 +36,27 @@ $timezone = (string) $app->config->get('timezone', 'UTC');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= Support::h($csrf) ?>">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <title>GitHub Star Release Monitor</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link href="assets/css/style.css" rel="stylesheet">
+    <script>
+        /* 首屏前确定主题，避免闪白：优先本地偏好，其次跟随系统 */
+        (function () {
+            try {
+                var pref = localStorage.getItem('gsrm-theme') || 'auto';
+                var dark = pref === 'dark'
+                    || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var root = document.documentElement;
+                root.dataset.theme = dark ? 'dark' : 'light';
+                root.dataset.bsTheme = dark ? 'dark' : 'light';
+                root.dataset.themePref = pref;
+                root.style.colorScheme = dark ? 'dark' : 'light';
+            } catch (e) { /* 忽略隐私模式下的 localStorage 异常 */ }
+        })();
+    </script>
 </head>
 <body>
 <div class="app-shell">
@@ -57,6 +72,55 @@ $timezone = (string) $app->config->get('timezone', 'UTC');
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 header-actions">
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle theme-toggle"
+                                id="btn-theme" data-bs-toggle="dropdown" aria-expanded="false"
+                                aria-label="切换配色主题">
+                            <span class="theme-icon" id="theme-icon" aria-hidden="true">
+                                <svg viewBox="0 0 16 16" width="13" height="13">
+                                    <circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                                    <path d="M8 1.9a6.1 6.1 0 0 0 0 12.2z" fill="currentColor"/>
+                                </svg>
+                            </span>
+                            <span class="theme-label" id="theme-label">跟随系统</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end theme-menu" aria-labelledby="btn-theme" id="theme-menu">
+                            <li>
+                                <button type="button" class="dropdown-item is-current" data-theme-choice="auto">
+                                    <span class="theme-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 16 16" width="13" height="13">
+                                            <circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                                            <path d="M8 1.9a6.1 6.1 0 0 0 0 12.2z" fill="currentColor"/>
+                                        </svg>
+                                    </span>跟随系统
+                                    <span class="check" aria-hidden="true">✓</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" data-theme-choice="light">
+                                    <span class="theme-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 16 16" width="13" height="13">
+                                            <circle cx="8" cy="8" r="3.1" fill="currentColor"/>
+                                            <g stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+                                                <path d="M8 1.1v1.9M8 13v1.9M1.1 8h1.9M13 8h1.9M3.1 3.1l1.3 1.3M11.6 11.6l1.3 1.3M12.9 3.1l-1.3 1.3M4.4 11.6l-1.3 1.3"/>
+                                            </g>
+                                        </svg>
+                                    </span>浅色
+                                    <span class="check" aria-hidden="true">✓</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" data-theme-choice="dark">
+                                    <span class="theme-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 16 16" width="13" height="13">
+                                            <path d="M13.6 9.7A6 6 0 1 1 6.3 2.4a4.9 4.9 0 0 0 7.3 7.3z" fill="currentColor"/>
+                                        </svg>
+                                    </span>深色
+                                    <span class="check" aria-hidden="true">✓</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                     <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-token-check">
                         检测 Token
                     </button>

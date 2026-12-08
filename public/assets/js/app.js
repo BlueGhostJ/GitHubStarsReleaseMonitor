@@ -85,6 +85,101 @@
         }
     }
 
+    /* ===================== 主题（跟随系统 / 浅色 / 深色） ===================== */
+
+    const THEME_KEY = 'gsrm-theme';
+
+    // 用内联 SVG 而不是字符符号，避免不同字体下图标缺失
+    const THEME_ICONS = {
+        auto: '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">'
+            + '<circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.4"/>'
+            + '<path d="M8 1.9a6.1 6.1 0 0 0 0 12.2z" fill="currentColor"/></svg>',
+        light: '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">'
+            + '<circle cx="8" cy="8" r="3.1" fill="currentColor"/>'
+            + '<g stroke="currentColor" stroke-width="1.3" stroke-linecap="round">'
+            + '<path d="M8 1.1v1.9M8 13v1.9M1.1 8h1.9M13 8h1.9M3.1 3.1l1.3 1.3M11.6 11.6l1.3 1.3M12.9 3.1l-1.3 1.3M4.4 11.6l-1.3 1.3"/>'
+            + '</g></svg>',
+        dark: '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">'
+            + '<path d="M13.6 9.7A6 6 0 1 1 6.3 2.4a4.9 4.9 0 0 0 7.3 7.3z" fill="currentColor"/></svg>',
+    };
+
+    const THEME_META = {
+        auto: { label: '跟随系统' },
+        light: { label: '浅色' },
+        dark: { label: '深色' },
+    };
+
+    function systemPrefersDark() {
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function getThemePref() {
+        try {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
+        } catch (err) {
+            /* 隐私模式下 localStorage 不可用，退回自动 */
+        }
+        return 'auto';
+    }
+
+    function updateThemeUI(pref) {
+        const meta = THEME_META[pref] || THEME_META.auto;
+        if (dom.themeLabel) dom.themeLabel.textContent = meta.label;
+        if (dom.themeIcon) dom.themeIcon.innerHTML = THEME_ICONS[pref] || THEME_ICONS.auto;
+        if (dom.themeMenu) {
+            dom.themeMenu.querySelectorAll('[data-theme-choice]').forEach((item) => {
+                item.classList.toggle('is-current', item.dataset.themeChoice === pref);
+            });
+        }
+    }
+
+    function applyTheme(pref) {
+        const resolved = pref === 'auto' ? (systemPrefersDark() ? 'dark' : 'light') : pref;
+        const root = document.documentElement;
+
+        root.dataset.theme = resolved;
+        root.dataset.themePref = pref;
+        root.dataset.bsTheme = resolved;
+        root.style.colorScheme = resolved;
+
+        updateThemeUI(pref);
+    }
+
+    function setThemePref(pref) {
+        try {
+            localStorage.setItem(THEME_KEY, pref);
+        } catch (err) {
+            /* 存不了就只在本次会话生效 */
+        }
+        applyTheme(pref);
+    }
+
+    function initTheme() {
+        applyTheme(getThemePref());
+
+        // 系统切换深/浅色时，仅在「跟随系统」模式下实时响应
+        if (window.matchMedia) {
+            const mq = window.matchMedia('(prefers-color-scheme: dark)');
+            const onChange = () => {
+                if (getThemePref() === 'auto') applyTheme('auto');
+            };
+            if (typeof mq.addEventListener === 'function') {
+                mq.addEventListener('change', onChange);
+            } else if (typeof mq.addListener === 'function') {
+                mq.addListener(onChange);
+            }
+        }
+
+        if (dom.themeMenu) {
+            dom.themeMenu.addEventListener('click', (event) => {
+                const item = event.target.closest('[data-theme-choice]');
+                if (!item) return;
+                setThemePref(item.dataset.themeChoice);
+            });
+        }
+    }
+
     /* ===================== 网络请求 ===================== */
 
     async function api(path, options = {}) {
@@ -760,6 +855,9 @@
         dom.toastContainer = $('toast-container');
         dom.btnRefresh = $('btn-refresh');
         dom.btnTokenCheck = $('btn-token-check');
+        dom.themeMenu = $('theme-menu');
+        dom.themeLabel = $('theme-label');
+        dom.themeIcon = $('theme-icon');
         dom.refreshSpinner = $('refresh-spinner');
         dom.refreshLabel = $('refresh-label');
         dom.statTotal = $('stat-total-stars');
@@ -786,6 +884,7 @@
 
     async function init() {
         collectDom();
+        initTheme();
         bindEvents();
 
         try {
